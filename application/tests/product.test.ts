@@ -1,3 +1,4 @@
+
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
@@ -18,4 +19,96 @@ describe("SecureCloud E-Commerce API", () => {
       "SecureCloud E-Commerce Platform"
     );
   });
+
+  it("should complete the product CRUD lifecycle", async () => {
+    const createResponse = await request(app)
+      .post("/api/products")
+      .send({
+        name: "Test Security Mouse",
+        description: "Temporary product for API testing",
+        price: 29.99,
+        category: "Testing",
+        inStock: true
+      });
+
+    expect(createResponse.status).toBe(201);
+
+    const productId = createResponse.body.data.id;
+    expect(productId).toBeDefined();
+
+    try {
+      const getResponse = await request(app)
+        .get(`/api/products/${productId}`);
+
+      expect(getResponse.status).toBe(200);
+      expect(getResponse.body.data.name).toBe("Test Security Mouse");
+
+      const updateResponse = await request(app)
+        .put(`/api/products/${productId}`)
+        .send({
+          name: "Updated Test Mouse",
+          description: "Updated temporary test product",
+          price: 34.99,
+          category: "Testing",
+          inStock: true
+        });
+
+      expect(updateResponse.status).toBe(200);
+      expect(updateResponse.body.data.name).toBe("Updated Test Mouse");
+
+    } finally {
+      await request(app).delete(`/api/products/${productId}`);
+    }
+  });
+
+  it("should reject invalid product data", async () => {
+    const response = await request(app)
+      .post("/api/products")
+      .send({
+        name: "A",
+        description: "Bad",
+        price: -10,
+        category: "X",
+        inStock: "yes"
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+  it("should reject unexpected product fields", async () => {
+  const response = await request(app)
+    .post("/api/products")
+    .send({
+      name: "Security Test Product",
+      description: "Testing unexpected fields",
+      price: 19.99,
+      category: "Testing",
+      inStock: true,
+      admin: true
+    });
+
+  expect(response.status).toBe(400);
+  expect(response.body.success).toBe(false);
+});
+it("should reject invalid product IDs", async () => {
+  const response = await request(app)
+    .get("/api/products/abc");
+
+  expect(response.status).toBe(400);
+  expect(response.body.success).toBe(false);
+});
+it("should safely handle SQL injection attempts in product IDs", async () => {
+  const response = await request(app)
+    .get("/api/products/1 OR 1=1");
+
+  expect(response.status).toBe(400);
+  expect(response.body.success).toBe(false);
+});
+it("should return 404 for a product that does not exist", async () => {
+  const response = await request(app)
+    .get("/api/products/999999");
+
+  expect(response.status).toBe(404);
+  expect(response.body.success).toBe(false);
+});
 });
