@@ -1,4 +1,5 @@
 
+import { productSchema } from "../src/schemas/productSchema";
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
@@ -55,7 +56,6 @@ describe("SecureCloud E-Commerce API", () => {
 
       expect(updateResponse.status).toBe(200);
       expect(updateResponse.body.data.name).toBe("Updated Test Mouse");
-
     } finally {
       await request(app).delete(`/api/products/${productId}`);
     }
@@ -75,40 +75,56 @@ describe("SecureCloud E-Commerce API", () => {
     expect(response.status).toBe(400);
     expect(response.body.success).toBe(false);
   });
-  it("should reject unexpected product fields", async () => {
-  const response = await request(app)
-    .post("/api/products")
-    .send({
-      name: "Security Test Product",
-      description: "Testing unexpected fields",
-      price: 19.99,
-      category: "Testing",
-      inStock: true,
-      admin: true
+
+  it("should reject prices above 1,000,000", () => {
+    const result = productSchema.safeParse({
+      name: "Test Product",
+      description: "A valid product description",
+      price: 1000001,
+      category: "Electronics",
+      inStock: true
     });
 
-  expect(response.status).toBe(400);
-  expect(response.body.success).toBe(false);
-});
-it("should reject invalid product IDs", async () => {
-  const response = await request(app)
-    .get("/api/products/abc");
+    expect(result.success).toBe(false);
+  });
 
-  expect(response.status).toBe(400);
-  expect(response.body.success).toBe(false);
-});
-it("should safely handle SQL injection attempts in product IDs", async () => {
-  const response = await request(app)
-    .get("/api/products/1 OR 1=1");
+  it("should reject unexpected product fields", async () => {
+    const response = await request(app)
+      .post("/api/products")
+      .send({
+        name: "Security Test Product",
+        description: "Testing unexpected fields",
+        price: 19.99,
+        category: "Testing",
+        inStock: true,
+        admin: true
+      });
 
-  expect(response.status).toBe(400);
-  expect(response.body.success).toBe(false);
-});
-it("should return 404 for a product that does not exist", async () => {
-  const response = await request(app)
-    .get("/api/products/999999");
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
 
-  expect(response.status).toBe(404);
-  expect(response.body.success).toBe(false);
-});
+  it("should reject invalid product IDs", async () => {
+    const response = await request(app)
+      .get("/api/products/abc");
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should safely handle SQL injection attempts in product IDs", async () => {
+    const response = await request(app)
+      .get("/api/products/1 OR 1=1");
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should return 404 for a product that does not exist", async () => {
+    const response = await request(app)
+      .get("/api/products/999999");
+
+    expect(response.status).toBe(404);
+    expect(response.body.success).toBe(false);
+  });
 });
