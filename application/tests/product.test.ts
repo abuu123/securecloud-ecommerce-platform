@@ -141,4 +141,11 @@ describe("SecureCloud E-Commerce API", () => {
 
   expect(rateLimitedResponses.length).toBeGreaterThan(0);
 });
+it("should include protective HTTP security headers", async () => {
+  const response = await request(app).get("/health");
+
+  expect(response.headers["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
+  expect(response.headers["content-security-policy"]).toBeDefined();
+});
 });

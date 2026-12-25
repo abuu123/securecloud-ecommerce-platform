@@ -1,12 +1,18 @@
 
-import productRoutes from "./routes/productRoutes.js";
 import express from "express";
-import { rateLimit } from "express-rate-limit";const app = express();
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import productRoutes from "./routes/productRoutes.js";
+
+const app = express();
+
+// Apply HTTP security headers
+app.use(helmet());
 
 // Global API rate limiter
 const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 100, // Maximum 100 requests per IP
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
@@ -15,13 +21,16 @@ const apiLimiter = rateLimit({
   }
 });
 
+// Parse JSON request bodies
 app.use(express.json());
 
-// Apply rate limiting to product API routes
+// Apply rate limiting to API routes
 app.use("/api", apiLimiter);
 
+// Product API routes
 app.use("/api/products", productRoutes);
 
+// Welcome endpoint
 app.get("/", (req, res) => {
   res.status(200).json({
     application: "SecureCloud E-Commerce Platform",
@@ -31,6 +40,7 @@ app.get("/", (req, res) => {
   });
 });
 
+// Health endpoint
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "healthy",
