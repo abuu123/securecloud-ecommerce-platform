@@ -148,4 +148,11 @@ it("should include protective HTTP security headers", async () => {
   expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
   expect(response.headers["content-security-policy"]).toBeDefined();
 });
+it("should block unapproved cross-origin requests", async () => {
+  const response = await request(app)
+    .get("/health")
+    .set("Origin", "https://untrusted-example.com");
+
+  expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+});
 });

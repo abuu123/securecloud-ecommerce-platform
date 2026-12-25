@@ -1,6 +1,7 @@
 
 import express from "express";
 import helmet from "helmet";
+import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import productRoutes from "./routes/productRoutes.js";
 
@@ -8,6 +9,15 @@ const app = express();
 
 // Apply HTTP security headers
 app.use(helmet());
+// Restrict cross-origin requests to approved frontend origins
+app.use(cors({
+  origin: process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(",").map(origin => origin.trim())
+    : [],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: false
+}));
 
 // Global API rate limiter
 const apiLimiter = rateLimit({
