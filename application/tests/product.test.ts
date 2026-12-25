@@ -127,4 +127,18 @@ describe("SecureCloud E-Commerce API", () => {
     expect(response.status).toBe(404);
     expect(response.body.success).toBe(false);
   });
+
+ it("should enforce API rate limits", async () => {
+  const responses = await Promise.all(
+    Array.from({ length: 105 }, () =>
+      request(app).get("/api/products")
+    )
+  );
+
+  const rateLimitedResponses = responses.filter(
+    (response) => response.status === 429
+  );
+
+  expect(rateLimitedResponses.length).toBeGreaterThan(0);
+});
 });
