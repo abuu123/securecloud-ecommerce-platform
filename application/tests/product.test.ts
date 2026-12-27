@@ -1,10 +1,17 @@
 
 import { productSchema } from "../src/schemas/productSchema";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
+import { generateToken } from "../src/config/jwt.js";
 import request from "supertest";
 import app from "../src/app.js";
 
 describe("SecureCloud E-Commerce API", () => {
+  let adminToken: string;
+
+  beforeAll(async () => {
+    adminToken = await generateToken(2);
+  });
+
   it("should return a healthy status", async () => {
     const response = await request(app).get("/health");
 
@@ -24,6 +31,7 @@ describe("SecureCloud E-Commerce API", () => {
   it("should complete the product CRUD lifecycle", async () => {
     const createResponse = await request(app)
       .post("/api/products")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send({
         name: "Test Security Mouse",
         description: "Temporary product for API testing",
@@ -46,6 +54,7 @@ describe("SecureCloud E-Commerce API", () => {
 
       const updateResponse = await request(app)
         .put(`/api/products/${productId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
         .send({
           name: "Updated Test Mouse",
           description: "Updated temporary test product",
@@ -57,13 +66,16 @@ describe("SecureCloud E-Commerce API", () => {
       expect(updateResponse.status).toBe(200);
       expect(updateResponse.body.data.name).toBe("Updated Test Mouse");
     } finally {
-      await request(app).delete(`/api/products/${productId}`);
+      await request(app)
+        .delete(`/api/products/${productId}`)
+        .set("Authorization", `Bearer ${adminToken}`);
     }
   });
 
   it("should reject invalid product data", async () => {
     const response = await request(app)
       .post("/api/products")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send({
         name: "A",
         description: "Bad",
@@ -91,6 +103,7 @@ describe("SecureCloud E-Commerce API", () => {
   it("should reject unexpected product fields", async () => {
     const response = await request(app)
       .post("/api/products")
+      .set("Authorization", `Bearer ${adminToken}`)
       .send({
         name: "Security Test Product",
         description: "Testing unexpected fields",
@@ -128,31 +141,33 @@ describe("SecureCloud E-Commerce API", () => {
     expect(response.body.success).toBe(false);
   });
 
- it("should enforce API rate limits", async () => {
-  const responses = await Promise.all(
-    Array.from({ length: 105 }, () =>
-      request(app).get("/api/products")
-    )
-  );
+  it("should enforce API rate limits", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 105 }, () =>
+        request(app).get("/api/products")
+      )
+    );
 
-  const rateLimitedResponses = responses.filter(
-    (response) => response.status === 429
-  );
+    const rateLimitedResponses = responses.filter(
+      (response) => response.status === 429
+    );
 
-  expect(rateLimitedResponses.length).toBeGreaterThan(0);
-});
-it("should include protective HTTP security headers", async () => {
-  const response = await request(app).get("/health");
+    expect(rateLimitedResponses.length).toBeGreaterThan(0);
+  });
 
-  expect(response.headers["x-content-type-options"]).toBe("nosniff");
-  expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
-  expect(response.headers["content-security-policy"]).toBeDefined();
-});
-it("should block unapproved cross-origin requests", async () => {
-  const response = await request(app)
-    .get("/health")
-    .set("Origin", "https://untrusted-example.com");
+  it("should include protective HTTP security headers", async () => {
+    const response = await request(app).get("/health");
 
-  expect(response.headers["access-control-allow-origin"]).toBeUndefined();
-});
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(response.headers["content-security-policy"]).toBeDefined();
+  });
+
+  it("should block unapproved cross-origin requests", async () => {
+    const response = await request(app)
+      .get("/health")
+      .set("Origin", "https://untrusted-example.com");
+
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+  });
 });

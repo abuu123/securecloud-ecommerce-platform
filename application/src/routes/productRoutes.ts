@@ -3,7 +3,10 @@ import { Router, Request, Response } from "express";
 import { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../config/database.js";
 import { productSchema } from "../schemas/productSchema.js";
-
+import {
+  authenticateToken,
+  requireRole
+} from "../middleware/authMiddleware.js";
 const router = Router();
 
 // Define the structure returned by MySQL
@@ -89,20 +92,25 @@ router.get("/:id", async (req: Request, res: Response): Promise<void> => {
 });
 
 // POST create a product
-router.post("/", async (req: Request, res: Response): Promise<void> => {
-  const validation = productSchema.safeParse(req.body);
+router.post(
+  "/",
+  authenticateToken,
+  requireRole("admin"),
+  async (req: Request, res: Response): Promise<void> => {
 
-  if (!validation.success) {
-    res.status(400).json({
-      success: false,
-      message: "Invalid product data",
-      errors: validation.error.issues.map(issue => ({
-        field: issue.path.join("."),
-        message: issue.message
-      }))
-    });
-    return;
-  }
+ const validation = productSchema.safeParse(req.body);
+
+if (!validation.success) {
+  res.status(400).json({
+    success: false,
+    message: "Invalid product data",
+    errors: validation.error.issues.map(issue => ({
+      field: issue.path.join("."),
+      message: issue.message
+    }))
+  });
+  return;
+}
 
   try {
     const { name, description, price, category, inStock } = validation.data;
@@ -135,16 +143,21 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
 });
  
 // PUT update an existing product
-router.put("/:id", async (req: Request, res: Response): Promise<void> => {
-  const id = Number(req.params.id);
+router.put(
+  "/:id",
+  authenticateToken,
+  requireRole("admin"),
+  async (req: Request, res: Response): Promise<void> => {
 
-  if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({
-      success: false,
-      message: "Invalid product ID"
-    });
-    return;
-  }
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid product ID"
+      });
+      return;
+    }
 
   const validation = productSchema.safeParse(req.body);
 
@@ -200,17 +213,21 @@ router.put("/:id", async (req: Request, res: Response): Promise<void> => {
 
 
 // DELETE an existing product
-router.delete("/:id", async (req: Request, res: Response): Promise<void> => {
-  const id = Number(req.params.id);
+router.delete(
+  "/:id",
+  authenticateToken,
+  requireRole("admin"),
+  async (req: Request, res: Response): Promise<void> => {
 
-  if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({
-      success: false,
-      message: "Invalid product ID"
-    });
-    return;
-  }
+    const id = Number(req.params.id);
 
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid product ID"
+      });
+      return;
+    }
   try {
     const [result] = await pool.execute<ResultSetHeader>(
       "DELETE FROM products WHERE id = ?",
