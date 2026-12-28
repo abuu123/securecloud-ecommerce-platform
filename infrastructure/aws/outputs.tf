@@ -33,3 +33,18 @@ output "private_route_table_ids" {
   description = "Private route table IDs"
   value       = aws_route_table.private[*].id
 }
+
+output "alb_security_group_id" {
+  description = "Application Load Balancer security group ID"
+  value       = aws_security_group.alb.id
+}
+
+output "application_security_group_id" {
+  description = "Application security group ID"
+  value       = aws_security_group.application.id
+}
+
+output "database_security_group_id" {
+  description = "Database security group ID"
+  value       = aws_security_group.database.id
+}
