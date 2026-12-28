@@ -48,3 +48,18 @@ output "database_security_group_id" {
   description = "Database security group ID"
   value       = aws_security_group.database.id
 }
+
+output "database_endpoint" {
+  description = "RDS MySQL database endpoint"
+  value       = aws_db_instance.securecloud.endpoint
+}
+
+output "database_name" {
+  description = "RDS database name"
+  value       = aws_db_instance.securecloud.db_name
+}
+
+output "database_port" {
+  description = "RDS MySQL database port"
+  value       = aws_db_instance.securecloud.port
+}
