@@ -31,3 +31,15 @@ Thumbs.db
 
 # VS Code local settings
 .vscode/
+# Terraform
+infrastructure/aws/.terraform/
+infrastructure/aws/terraform.tfstate
+infrastructure/aws/terraform.tfstate.*
+infrastructure/aws/*.tfplan
+infrastructure/aws/crash.log
+
+# Local Terraform variables and secrets
+infrastructure/aws/terraform.tfvars
+infrastructure/aws/*.auto.tfvars
+infrastructure/aws/*.auto.tfvars.json
+
