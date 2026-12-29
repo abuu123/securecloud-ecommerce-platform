@@ -3,6 +3,7 @@ resource "aws_db_subnet_group" "securecloud" {
   name       = "${var.project_name}-${var.environment}-db-subnet-group"
   subnet_ids = aws_subnet.private[*].id
 
+
   tags = {
     Name        = "${var.project_name}-${var.environment}-db-subnet-group"
     Project     = var.project_name
@@ -41,6 +42,13 @@ resource "aws_db_instance" "securecloud" {
   final_snapshot_identifier = "${var.project_name}-${var.environment}-final"
 
   auto_minor_version_upgrade = true
+
+  backup_window      = "03:00-04:00"
+  maintenance_window = "sun:04:00-sun:05:00"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 
   tags = {
     Name        = "${var.project_name}-${var.environment}-mysql"

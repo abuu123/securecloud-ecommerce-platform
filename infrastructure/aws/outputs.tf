@@ -63,3 +63,23 @@ output "database_port" {
   description = "RDS MySQL database port"
   value       = aws_db_instance.securecloud.port
 }
+
+output "alb_dns_name" {
+  description = "Application Load Balancer DNS name"
+  value       = aws_lb.application.dns_name
+}
+
+output "alb_zone_id" {
+  description = "Application Load Balancer Route 53 zone ID"
+  value       = aws_lb.application.zone_id
+}
+
+output "application_instance_id" {
+  description = "Private EC2 application instance ID"
+  value       = aws_instance.application.id
+}
+
+output "application_target_group_arn" {
+  description = "Application Load Balancer target group ARN"
+  value       = aws_lb_target_group.application.arn
+}
