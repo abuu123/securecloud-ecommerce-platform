@@ -58,6 +58,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: securecloud-app-linux
-          path: securecloud-app-linux.zip
+          path: application/securecloud-app-linux.zip
           if-no-files-found: error
           retention-days: 7
