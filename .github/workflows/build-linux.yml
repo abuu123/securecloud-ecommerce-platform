@@ -34,12 +34,16 @@ jobs:
 
       - name: Run tests
         working-directory: application
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: test_user
+          DB_PASSWORD: test_password
+          DB_NAME: securecloud_ecommerce
         run: npm test
-
       - name: Build application
         working-directory: application
         run: npm run build
-
       - name: Keep production dependencies only
         working-directory: application
         run: npm prune --omit=dev
