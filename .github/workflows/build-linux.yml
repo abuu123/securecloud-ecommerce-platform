@@ -44,13 +44,29 @@ jobs:
         working-directory: application
         run: npm prune --omit=dev
 
+      - name: Download Linux Node.js runtime
+        working-directory: application
+        run: |
+          NODE_VERSION="$(node -p 'process.version')"
+          curl -fsSLO "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz"
+          tar -xJf "node-${NODE_VERSION}-linux-x64.tar.xz"
+          mkdir -p securecloud-linux-package/runtime/bin
+          cp "node-${NODE_VERSION}-linux-x64/bin/node" securecloud-linux-package/runtime/bin/
+          securecloud-linux-package/runtime/bin/node --version
+          rm -rf "node-${NODE_VERSION}-linux-x64" "node-${NODE_VERSION}-linux-x64.tar.xz"
+
       - name: Create Linux deployment package
         working-directory: application
         run: |
           mkdir -p securecloud-linux-package
           cp -r dist securecloud-linux-package/
           cp package.json package-lock.json securecloud-linux-package/
+          cp -r certs securecloud-linux-package/
           cp -r node_modules securecloud-linux-package/
+          test -d securecloud-linux-package/dist
+          test -d securecloud-linux-package/node_modules
+          test -x securecloud-linux-package/runtime/bin/node
+          test -f securecloud-linux-package/certs/mysql-ca.pem
           cd securecloud-linux-package
           zip -qr ../securecloud-app-linux.zip .
 
