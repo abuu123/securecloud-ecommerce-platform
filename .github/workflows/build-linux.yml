@@ -1,0 +1,63 @@
+
+name: Build SecureCloud Linux Package
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "application/**"
+      - ".github/workflows/build-linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: application/package-lock.json
+
+      - name: Install dependencies
+        working-directory: application
+        run: npm ci
+
+      - name: Run tests
+        working-directory: application
+        run: npm test
+
+      - name: Build application
+        working-directory: application
+        run: npm run build
+
+      - name: Keep production dependencies only
+        working-directory: application
+        run: npm prune --omit=dev
+
+      - name: Create Linux deployment package
+        working-directory: application
+        run: |
+          mkdir -p securecloud-linux-package
+          cp -r dist securecloud-linux-package/
+          cp package.json package-lock.json securecloud-linux-package/
+          cp -r node_modules securecloud-linux-package/
+          cd securecloud-linux-package
+          zip -qr ../securecloud-app-linux.zip .
+
+      - name: Upload deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: securecloud-app-linux
+          path: securecloud-app-linux.zip
+          if-no-files-found: error
+          retention-days: 7
