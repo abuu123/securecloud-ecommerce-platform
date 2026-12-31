@@ -17,6 +17,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_password
+          MYSQL_DATABASE: securecloud_ecommerce
+          MYSQL_USER: test_user
+          MYSQL_PASSWORD: test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,6 +47,56 @@ jobs:
         working-directory: application
         run: npm ci
 
+      - name: Initialize test database
+        working-directory: application
+        run: |
+          node --input-type=module <<'NODE'
+          import mysql from "mysql2/promise";
+
+          const db = await mysql.createConnection({
+            host: "127.0.0.1",
+            port: 3306,
+            user: "test_user",
+            password: "test_password",
+            database: "securecloud_ecommerce"
+          });
+
+          await db.execute(`
+            CREATE TABLE IF NOT EXISTS users (
+              id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+              name VARCHAR(100) NOT NULL,
+              email VARCHAR(255) NOT NULL UNIQUE,
+              password_hash VARCHAR(255) NOT NULL,
+              role VARCHAR(20) NOT NULL DEFAULT 'customer',
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+          `);
+
+          await db.execute(`
+            CREATE TABLE IF NOT EXISTS products (
+              id INT NOT NULL AUTO_INCREMENT,
+              name VARCHAR(100) NOT NULL,
+              description VARCHAR(500) NOT NULL,
+              price DECIMAL(10,2) NOT NULL,
+              category VARCHAR(50) NOT NULL,
+              in_stock TINYINT(1) NOT NULL DEFAULT 1,
+              created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+          `);
+
+          await db.execute(`
+            INSERT INTO users (id, name, email, password_hash, role)
+            VALUES
+              (1, 'CI Customer', 'customer@example.com', 'ci-test-hash', 'customer'),
+              (2, 'CI Admin', 'admin@example.com', 'ci-test-hash', 'admin')
+            ON DUPLICATE KEY UPDATE role = VALUES(role)
+          `);
+
+          await db.end();
+                   console.log("Test database initialized.");
+          NODE
+
       - name: Run tests
         working-directory: application
         env:
@@ -40,6 +105,7 @@ jobs:
           DB_USER: test_user
           DB_PASSWORD: test_password
           DB_NAME: securecloud_ecommerce
+          DB_SSL: "false"
           JWT_SECRET: test-only-secret-for-github-actions-2026-123456
         run: npm test
       - name: Build application
