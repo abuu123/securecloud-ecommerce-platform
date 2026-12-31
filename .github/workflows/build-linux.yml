@@ -40,6 +40,7 @@ jobs:
           DB_USER: test_user
           DB_PASSWORD: test_password
           DB_NAME: securecloud_ecommerce
+          JWT_SECRET: test-only-secret-for-github-actions-2026-123456
         run: npm test
       - name: Build application
         working-directory: application
