@@ -7,9 +7,11 @@ import app from "../src/app.js";
 
 describe("SecureCloud E-Commerce API", () => {
   let adminToken: string;
+  let customerToken: string;
 
   beforeAll(async () => {
     adminToken = await generateToken(2);
+    customerToken = await generateToken(3);
   });
 
   it("should return a healthy status", async () => {
@@ -85,6 +87,53 @@ describe("SecureCloud E-Commerce API", () => {
       });
 
     expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should block customers from creating products", async () => {
+    const response = await request(app)
+      .post("/api/products")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({
+        name: "Unauthorized Customer Product",
+        description: "Customer should not create products",
+        price: 19.99,
+        category: "Testing",
+        inStock: true
+      });
+
+    expect(response.status).toBe(403);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should block customers from updating products", async () => {
+    const response = await request(app)
+      .put("/api/products/25")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({
+        name: "Unauthorized Customer Update",
+        description: "Customer should not update products",
+        price: 39.99,
+        category: "Testing",
+        inStock: true
+      });
+
+    expect(response.status).toBe(403);
+    expect(response.body.success).toBe(false);
+  });
+
+  it("should block product creation without authentication", async () => {
+    const response = await request(app)
+      .post("/api/products")
+      .send({
+        name: "Unauthenticated Product",
+        description: "Request without a token",
+        price: 19.99,
+        category: "Testing",
+        inStock: true
+      });
+
+    expect(response.status).toBe(401);
     expect(response.body.success).toBe(false);
   });
 
